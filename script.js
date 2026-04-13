@@ -8,6 +8,7 @@ const themeToggleEl = document.getElementById("theme-toggle");
 
 const README_PATH = "./README.md";
 const THEME_KEY = "readme-site-theme";
+const themeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 function slugify(value) {
   return value
@@ -29,16 +30,33 @@ function extractPlainText(markdown) {
 }
 
 function getSystemTheme() {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return themeMediaQuery.matches ? "dark" : "light";
+}
+
+function getStoredTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setStoredTheme(theme) {
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Ignore storage failures so the toggle still works in restricted contexts.
+  }
 }
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
+  document.body.dataset.theme = theme;
   themeToggleEl.textContent = theme === "dark" ? "Claro" : "Escuro";
 }
 
 function initializeTheme() {
-  const savedTheme = localStorage.getItem(THEME_KEY);
+  const savedTheme = getStoredTheme();
   applyTheme(savedTheme || getSystemTheme());
 }
 
@@ -145,17 +163,21 @@ async function renderReadme() {
 
 themeToggleEl.addEventListener("click", () => {
   const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  localStorage.setItem(THEME_KEY, nextTheme);
+  setStoredTheme(nextTheme);
   applyTheme(nextTheme);
 });
 
-window
-  .matchMedia("(prefers-color-scheme: dark)")
-  .addEventListener("change", (event) => {
-    if (!localStorage.getItem(THEME_KEY)) {
-      applyTheme(event.matches ? "dark" : "light");
-    }
-  });
+function handleSystemThemeChange(event) {
+  if (!getStoredTheme()) {
+    applyTheme(event.matches ? "dark" : "light");
+  }
+}
+
+if (typeof themeMediaQuery.addEventListener === "function") {
+  themeMediaQuery.addEventListener("change", handleSystemThemeChange);
+} else if (typeof themeMediaQuery.addListener === "function") {
+  themeMediaQuery.addListener(handleSystemThemeChange);
+}
 
 initializeTheme();
 configureMarkdown();
