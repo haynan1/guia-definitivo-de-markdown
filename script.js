@@ -50,9 +50,10 @@ function setStoredTheme(theme) {
 }
 
 function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  document.body.dataset.theme = theme;
+  document.documentElement.classList.remove("theme-light", "theme-dark");
+  document.documentElement.classList.add(`theme-${theme}`);
   themeToggleEl.textContent = theme === "dark" ? "Claro" : "Escuro";
+  themeToggleEl.setAttribute("aria-pressed", String(theme === "dark"));
 }
 
 function initializeTheme() {
@@ -162,7 +163,7 @@ async function renderReadme() {
 }
 
 themeToggleEl.addEventListener("click", () => {
-  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  const nextTheme = document.documentElement.classList.contains("theme-dark") ? "light" : "dark";
   setStoredTheme(nextTheme);
   applyTheme(nextTheme);
 });
